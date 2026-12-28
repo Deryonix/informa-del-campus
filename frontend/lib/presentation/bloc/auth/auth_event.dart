@@ -1,4 +1,3 @@
-
 import 'package:equatable/equatable.dart';
 
 abstract class AuthEvent extends Equatable {
@@ -8,36 +7,37 @@ abstract class AuthEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-class LoginRequested extends AuthEvent {
-  final String email;
-  final String password;
-  final String role;
-
-  const LoginRequested({
-    required this.email,
-    required this.password,
-    required this.role,
-  });
-
-  @override
-  List<Object?> get props => [email, password, role];
+class AuthCheckRequested extends AuthEvent {
+  const AuthCheckRequested();
 }
 
-class RegisterRequested extends AuthEvent {
+class AuthLoginSubmitted extends AuthEvent {
+  final String email;
+  final String password;
+
+  const AuthLoginSubmitted({required this.email, required this.password});
+
+  @override
+  List<Object?> get props => [email, password];
+}
+
+class AuthRegisterSubmitted extends AuthEvent {
   final String namaLengkap;
   final String? nim;
   final String? prodi;
   final String? fakultas;
   final String email;
   final String password;
+  final String confirmPassword;
 
-  const RegisterRequested({
+  const AuthRegisterSubmitted({
     required this.namaLengkap,
     this.nim,
     this.prodi,
     this.fakultas,
     required this.email,
     required this.password,
+    required this.confirmPassword,
   });
 
   @override
@@ -48,7 +48,10 @@ class RegisterRequested extends AuthEvent {
     fakultas,
     email,
     password,
+    confirmPassword,
   ];
 }
 
-class LogoutRequested extends AuthEvent {}
+class AuthLogoutRequested extends AuthEvent {
+  const AuthLogoutRequested();
+}
