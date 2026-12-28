@@ -1,64 +1,88 @@
-import 'dart:convert';
+import 'package:dio/dio.dart';
 
-import 'package:http/http.dart' as http;
-
-import '../../../core/constants/api_constants.dart';
+import '../../../core/error/failures.dart';
+import '../../../core/network/api_client.dart';
 import '../../models/user_model.dart';
 
+class AuthResponseData {
+  final String token;
+  final UserModel user;
+
+  const AuthResponseData({required this.token, required this.user});
+}
+
 class AuthRemoteDataSource {
-  final http.Client client;
+  final ApiClient apiClient;
 
-  AuthRemoteDataSource(this.client);
+  AuthRemoteDataSource(this.apiClient);
 
-  // LOGIN
-  Future<UserModel> login(String email, String password) async {
-    final response = await client.post(
-      Uri.parse(ApiConstants.login),
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: jsonEncode({'email': email, 'password': password}),
-    );
+  Future<AuthResponseData> login({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final response = await apiClient.dio.post(
+        '/auth/login',
+        data: {'email': email, 'password': password},
+      );
 
-    final data = jsonDecode(response.body);
-
-    if (response.statusCode == 200) {
-      return UserModel.fromJson(data['user']);
+      return _parseAuthResponse(response.data);
+    } on DioException catch (e) {
+      throw Failure.fromDio(e);
     }
-
-    throw Exception(data['message'] ?? 'Login gagal.');
   }
 
-  // REGISTRASI
-  Future<void> register({
+  Future<AuthResponseData> register({
     required String namaLengkap,
     String? nim,
     String? prodi,
     String? fakultas,
     required String email,
     required String password,
+    required String confirmPassword,
   }) async {
-    final response = await client.post(
-      Uri.parse(ApiConstants.register),
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: jsonEncode({
-        'nama_lengkap': namaLengkap,
-        'nim': nim,
-        'prodi': prodi,
-        'fakultas': fakultas,
-        'email': email,
-        'password': password,
-      }),
-    );
+    try {
+      final response = await apiClient.dio.post(
+        '/auth/register',
+        data: {
+          'nama_lengkap': namaLengkap,
+          'nim': nim,
+          'prodi': prodi,
+          'fakultas': fakultas,
+          'email': email,
+          'password': password,
+          'confirm_password': confirmPassword,
+        },
+      );
 
-    final data = jsonDecode(response.body);
-
-    if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception(data['message'] ?? 'Registrasi gagal.');
+      return _parseAuthResponse(response.data);
+    } on DioException catch (e) {
+      throw Failure.fromDio(e);
     }
+  }
+
+  Future<UserModel> getMe() async {
+    try {
+      final response = await apiClient.dio.get('/auth/me');
+      final raw = response.data;
+      if (raw is! Map || raw['user'] is! Map) {
+        throw const Failure('Format respons profil tidak valid.');
+      }
+      final userMap = Map<String, dynamic>.from(raw['user'] as Map);
+      return UserModel.fromJson(userMap);
+    } on DioException catch (e) {
+      throw Failure.fromDio(e);
+    }
+  }
+
+  AuthResponseData _parseAuthResponse(dynamic raw) {
+    if (raw is! Map || raw['token'] == null || raw['user'] is! Map) {
+      throw const Failure('Format respons autentikasi tidak valid.');
+    }
+    final userMap = Map<String, dynamic>.from(raw['user'] as Map);
+    return AuthResponseData(
+      token: raw['token'].toString(),
+      user: UserModel.fromJson(userMap),
+    );
   }
 }

@@ -1,40 +1,27 @@
 import '../../domain/entities/user.dart';
 
-class UserModel extends User {
+class UserModel extends UserEntity {
   const UserModel({
     required super.idUser,
     required super.idRole,
+    required super.namaRole,
     required super.namaLengkap,
     super.nim,
     super.prodi,
     super.fakultas,
     required super.email,
-    required super.namaRole,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-      idUser: int.parse(json['id_user'].toString()),
-      idRole: int.parse(json['id_role'].toString()),
-      namaLengkap: json['nama_lengkap'].toString(),
+      idUser: (json['id_user'] as num).toInt(),
+      idRole: (json['id_role'] as num).toInt(),
+      namaRole: json['nama_role']?.toString() ?? 'Mahasiswa',
+      namaLengkap: json['nama_lengkap']?.toString() ?? '',
       nim: json['nim']?.toString(),
       prodi: json['prodi']?.toString(),
       fakultas: json['fakultas']?.toString(),
-      email: json['email'].toString(),
-      namaRole: (json['nama_role'] ?? json['role'] ?? '').toString(),
+      email: json['email']?.toString() ?? '',
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id_user': idUser,
-      'id_role': idRole,
-      'nama_lengkap': namaLengkap,
-      'nim': nim,
-      'prodi': prodi,
-      'fakultas': fakultas,
-      'email': email,
-      'nama_role': namaRole,
-    };
   }
 }
